@@ -1,0 +1,75 @@
+{
+    "model": "RandomForestRegressor",
+    "target": "next_quarter_icu_occupancy",
+    "training_records": 4240,
+    "testing_records": 1272,
+    "test_start_date": "2023-07-01",
+    "random_forest": {
+        "MAE": 3.0477,
+        "RMSE": 3.839,
+        "R2": 0.698
+    },
+    "persistence_baseline": {
+        "MAE": 3.4376,
+        "RMSE": 4.2964,
+        "R2": 0.6217
+    },
+    "feature_importance": [
+        {
+            "feature": "icu_occupancy_pct",
+            "importance": 0.686782
+        },
+        {
+            "feature": "icu_occupancy_pct_previous",
+            "importance": 0.085297
+        },
+        {
+            "feature": "ed_4hr_pct_previous",
+            "importance": 0.034507
+        },
+        {
+            "feature": "burnout_index",
+            "importance": 0.022351
+        },
+        {
+            "feature": "ed_4hr_pct",
+            "importance": 0.020387
+        },
+        {
+            "feature": "doctors_per_1000",
+            "importance": 0.019204
+        },
+        {
+            "feature": "health_spend_per_capita_usd",
+            "importance": 0.018551
+        },
+        {
+            "feature": "nurses_per_1000",
+            "importance": 0.017459
+        },
+        {
+            "feature": "elective_wait_weeks_previous",
+            "importance": 0.017313
+        },
+        {
+            "feature": "beds_per_1000",
+            "importance": 0.017241
+        },
+        {
+            "feature": "avg_length_of_stay_days",
+            "importance": 0.01621
+        },
+        {
+            "feature": "elective_wait_weeks",
+            "importance": 0.015737
+        },
+        {
+            "feature": "international_recruit_pct",
+            "importance": 0.014884
+        },
+        {
+            "feature": "vacancy_rate_pct",
+            "importance": 0.014078
+        }
+    ]
+}
