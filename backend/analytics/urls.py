@@ -11,4 +11,5 @@ urlpatterns = [
     path("analytics/recovery/", views.recovery_analytics),
     path("analytics/comparison/", views.comparison_analytics),
     path("analytics/insights/", insights_overview),
+    path("analytics/shock-recovery/", views.pandemic_shock_recovery),
 ]

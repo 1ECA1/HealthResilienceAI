@@ -309,3 +309,139 @@ def comparison_analytics(request):
         "count": len(performance_results),
         "comparisons": performance_results,
     })
+
+
+@api_view(["GET"])
+def pandemic_shock_recovery(request):
+    accessible_systems = get_accessible_health_systems(request.user)
+
+    phase_rows = (
+        PerformanceRecord.objects.filter(
+            system__in=accessible_systems
+        )
+        .values(
+            "system_id",
+            "system__system_name",
+            "country__country_name",
+            "date__pandemic_phase",
+        )
+        .annotate(
+            avg_icu=Avg("icu_occupancy_pct"),
+            avg_ed=Avg("ed_4hr_pct"),
+            avg_wait=Avg("elective_wait_weeks"),
+            avg_excess_mortality=Avg("excess_mortality_per_100k"),
+            avg_length_of_stay=Avg("avg_length_of_stay_days"),
+        )
+    )
+
+    # Organise the results by healthcare system and pandemic phase.
+    systems = {}
+
+    for row in phase_rows:
+        system_id = row["system_id"]
+
+        if system_id not in systems:
+            systems[system_id] = {
+                "system_id": system_id,
+                "system_name": row["system__system_name"],
+                "country": row["country__country_name"],
+                "phases": {},
+            }
+
+        systems[system_id]["phases"][row["date__pandemic_phase"]] = {
+            "icu_occupancy": row["avg_icu"],
+            "ed_performance": row["avg_ed"],
+            "elective_wait": row["avg_wait"],
+            "excess_mortality": row["avg_excess_mortality"],
+            "length_of_stay": row["avg_length_of_stay"],
+        }
+
+    # Direction indicates whether a higher value is better.
+    metric_directions = {
+        "icu_occupancy": -1,
+        "ed_performance": 1,
+        "elective_wait": -1,
+        "excess_mortality": -1,
+        "length_of_stay": -1,
+    }
+
+    results = []
+
+    for system in systems.values():
+        phases = system["phases"]
+
+        baseline = phases.get("Pre-Pandemic", {})
+        acute = phases.get("Acute Pandemic", {})
+        recovery = phases.get("Recovery", {})
+        post = phases.get("Post-Pandemic", {})
+
+        metric_results = {}
+
+        for metric, direction in metric_directions.items():
+            baseline_value = baseline.get(metric)
+            acute_value = acute.get(metric)
+            recovery_value = recovery.get(metric)
+            post_value = post.get(metric)
+
+            status = "Insufficient data"
+            acute_change = None
+            post_change = None
+
+            if (
+                baseline_value is not None
+                and acute_value is not None
+                and post_value is not None
+            ):
+                acute_change = round(
+                    acute_value - baseline_value, 2
+                )
+
+                post_change = round(
+                    post_value - baseline_value, 2
+                )
+
+                # Convert the change into a quality direction.
+                # Positive means improvement; negative means deterioration.
+                acute_quality_change = acute_change * direction
+                post_quality_change = post_change * direction
+
+                if post_quality_change >= -1.0:
+                    status = "Recovered"
+
+                elif acute_quality_change < 0 and (
+                    post_quality_change > acute_quality_change
+                ):
+                    status = "Partially recovered"
+
+                else:
+                    status = "Not recovered"
+
+            metric_results[metric] = {
+                "baseline": baseline_value,
+                "acute_pandemic": acute_value,
+                "recovery": recovery_value,
+                "post_pandemic": post_value,
+                "acute_change_from_baseline": acute_change,
+                "post_change_from_baseline": post_change,
+                "status": status,
+            }
+
+        results.append({
+            "system_id": system["system_id"],
+            "system_name": system["system_name"],
+            "country": system["country"],
+            "metrics": metric_results,
+        })
+
+    results.sort(key=lambda item: item["system_name"])
+
+    return Response({
+        "total_systems": len(results),
+        "pandemic_timeline": {
+            "baseline": "Pre-Pandemic",
+            "shock": "Acute Pandemic",
+            "recovery": "Recovery",
+            "final_assessment": "Post-Pandemic",
+        },
+        "recovery_results": results,
+    })
