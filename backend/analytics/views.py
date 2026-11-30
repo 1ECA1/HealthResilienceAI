@@ -1,5 +1,5 @@
 
-from django.db.models import Avg
+from django.db.models import Avg, Count
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 
@@ -311,14 +311,14 @@ def comparison_analytics(request):
     })
 
 
+
+
 @api_view(["GET"])
 def pandemic_shock_recovery(request):
     accessible_systems = get_accessible_health_systems(request.user)
 
     phase_rows = (
-        PerformanceRecord.objects.filter(
-            system__in=accessible_systems
-        )
+        PerformanceRecord.objects.filter(system__in=accessible_systems)
         .values(
             "system_id",
             "system__system_name",
@@ -326,6 +326,7 @@ def pandemic_shock_recovery(request):
             "date__pandemic_phase",
         )
         .annotate(
+            record_count=Count("perf_id"),
             avg_icu=Avg("icu_occupancy_pct"),
             avg_ed=Avg("ed_4hr_pct"),
             avg_wait=Avg("elective_wait_weeks"),
@@ -334,7 +335,6 @@ def pandemic_shock_recovery(request):
         )
     )
 
-    # Organise the results by healthcare system and pandemic phase.
     systems = {}
 
     for row in phase_rows:
@@ -349,6 +349,7 @@ def pandemic_shock_recovery(request):
             }
 
         systems[system_id]["phases"][row["date__pandemic_phase"]] = {
+            "record_count": row["record_count"],
             "icu_occupancy": row["avg_icu"],
             "ed_performance": row["avg_ed"],
             "elective_wait": row["avg_wait"],
@@ -356,7 +357,7 @@ def pandemic_shock_recovery(request):
             "length_of_stay": row["avg_length_of_stay"],
         }
 
-    # Direction indicates whether a higher value is better.
+    # 1 = higher is better; -1 = lower is better.
     metric_directions = {
         "icu_occupancy": -1,
         "ed_performance": 1,
@@ -384,46 +385,101 @@ def pandemic_shock_recovery(request):
             post_value = post.get(metric)
 
             status = "Insufficient data"
+
             acute_change = None
             post_change = None
+            worst_value = None
+            worst_phase = None
+            shock_magnitude = None
+            recovery_from_worst = None
+            recovery_percentage = None
+
+            pandemic_values = [
+                ("Acute Pandemic", acute_value),
+                ("Recovery", recovery_value),
+            ]
+
+            pandemic_values = [
+                (phase, value)
+                for phase, value in pandemic_values
+                if value is not None
+            ]
 
             if (
                 baseline_value is not None
-                and acute_value is not None
                 and post_value is not None
+                and pandemic_values
             ):
-                acute_change = round(
-                    acute_value - baseline_value, 2
+                acute_change = (
+                    round(acute_value - baseline_value, 2)
+                    if acute_value is not None else None
                 )
 
                 post_change = round(
                     post_value - baseline_value, 2
                 )
 
-                # Convert the change into a quality direction.
-                # Positive means improvement; negative means deterioration.
-                acute_quality_change = acute_change * direction
-                post_quality_change = post_change * direction
+                # Identify the worst pandemic phase.
+                worst_phase, worst_value = min(
+                    pandemic_values,
+                    key=lambda item: item[1] * direction,
+                )
 
-                if post_quality_change >= -1.0:
-                    status = "Recovered"
+                baseline_quality = baseline_value * direction
+                worst_quality = worst_value * direction
+                post_quality = post_value * direction
 
-                elif acute_quality_change < 0 and (
-                    post_quality_change > acute_quality_change
+                # Positive shock means deterioration from baseline.
+                shock_magnitude = round(
+                    max(0, baseline_quality - worst_quality), 2
+                )
+
+                # Positive recovery means improvement from the worst phase.
+                recovery_from_worst = round(
+                    (post_quality - worst_quality), 2
+                )
+
+                if shock_magnitude > 0:
+                    recovery_percentage = round(
+                        (
+                            (post_quality - worst_quality)
+                            / shock_magnitude
+                        ) * 100,
+                        2,
+                    )
+
+                if post_quality >= baseline_quality:
+                    status = "At or better than baseline"
+
+                elif (
+                    worst_quality < baseline_quality
+                    and post_quality > worst_quality
                 ):
-                    status = "Partially recovered"
+                    status = "Improving but below baseline"
 
                 else:
-                    status = "Not recovered"
+                    status = "Still deteriorating or not recovered"
 
             metric_results[metric] = {
                 "baseline": baseline_value,
                 "acute_pandemic": acute_value,
                 "recovery": recovery_value,
                 "post_pandemic": post_value,
+                "shock_detected": (
+                    shock_magnitude is not None and shock_magnitude > 0
+                ),
                 "acute_change_from_baseline": acute_change,
                 "post_change_from_baseline": post_change,
+                "baseline_records": baseline.get("record_count", 0),
+                "acute_records": acute.get("record_count", 0),
+                "recovery_records": recovery.get("record_count", 0),
+                "post_records": post.get("record_count", 0),
                 "status": status,
+                "worst_pandemic_phase": worst_phase,
+                "worst_pandemic_value": worst_value,
+                "shock_magnitude": shock_magnitude,
+                "recovery_from_worst": recovery_from_worst,
+                "recovery_percentage": recovery_percentage,
             }
 
         results.append({

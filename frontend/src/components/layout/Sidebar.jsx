@@ -9,10 +9,12 @@ import {
   ShieldCheck,
   Users,
   Lightbulb,
+  Leaf,
   X,
   FileText,
   Database,
   UserCog,
+  SlidersHorizontal,
 } from "lucide-react";
 
 import { useAuth } from "../../context/AuthContext";
@@ -22,10 +24,12 @@ const links = [
   { label: "Capacity Analytics", to: "/capacity", icon: BedDouble },
   { label: "Workforce Intelligence", to: "/workforce", icon: Users },
   { label: "Recovery Analytics", to: "/recovery", icon: Activity },
+  { label: "Policy Simulation", to: "/policy", icon: SlidersHorizontal },
   { label: "AI Predictions", to: "/predictions", icon: BrainCircuit },
   { label: "System Comparison", to: "/comparison", icon: Building2 },
   { label: "AI Insights", to: "/insights", icon: Lightbulb },
   { label: "Reports Centre", to: "/reports", icon: FileText },
+  { label: "Sustainability & Waste", to: "/sustainability", icon: Leaf },
 ];
 
 export default function Sidebar({ mobileOpen, onClose }) {

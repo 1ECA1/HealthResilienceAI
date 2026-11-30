@@ -10,3 +10,6 @@ export const getSystemComparison = (systemIds) => {
 };
 
 export const getInsightsOverview = () => apiGet("/analytics/insights/");
+
+export const getPandemicShockRecovery = () =>
+  apiGet("/analytics/shock-recovery/");

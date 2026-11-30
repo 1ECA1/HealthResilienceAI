@@ -78,6 +78,7 @@ INSTALLED_APPS = [
     "dates",
     "reports",
     "data_imports",
+    "sustainability",
 
     # Authentication
     "rest_framework.authtoken",
