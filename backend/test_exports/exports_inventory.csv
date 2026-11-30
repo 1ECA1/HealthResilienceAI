@@ -1,0 +1,2 @@
+﻿Record ID,Health System ID,Health System,Reporting Year,Reporting Quarter,Data Quality,Medicine Name,Product Code,Batch Number,Unit Of Measure,Opening Quantity,Received Quantity,Used Quantity,Expired Quantity,Closing Quantity,Expected Closing Quantity,Stock Variance,Reorder Level,Unit Cost,Currency,Source Reference,Notes,Submitted By,Created At
+1,129,Australia Region 01,2026,4,measured,Amoxicillin,EF4H55,289892,pack,100.00,100.00,45.00,10.00,45.00,145.00,'-100.00,20.00,1000.00,,,,Alexone,2026-11-30T13:45:19.213685+00:00

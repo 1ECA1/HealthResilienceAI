@@ -99,7 +99,7 @@ export default function Login() {
       <span className="font-semibold">Username:</span> Alexone
     </p>
     <p>
-      <span className="font-semibold">Password:</span> Alexone@#$
+      <span className="font-semibold">Password:</span> Alexonedata@#$
     </p>
   </div>
 </div>
