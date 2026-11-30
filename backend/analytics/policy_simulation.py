@@ -1,6 +1,6 @@
 
 from rest_framework.decorators import api_view, permission_classes
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
 from health_systems.models import HealthSystem
@@ -37,9 +37,14 @@ def adjusted_value(value, increase_pct):
 
 
 @api_view(["POST"])
-@permission_classes([IsAuthenticated])
+@permission_classes([AllowAny])
 def policy_simulation(request):
-    accessible_systems = get_accessible_health_systems(request.user)
+    if request.user and request.user.is_authenticated:
+        accessible_systems = get_accessible_health_systems(
+            request.user
+        )
+    else:
+        accessible_systems = HealthSystem.objects.all()
 
     try:
         system_id = int(request.data.get("system_id"))

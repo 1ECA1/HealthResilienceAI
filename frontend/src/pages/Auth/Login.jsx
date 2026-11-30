@@ -7,8 +7,12 @@ export default function Login() {
   const { login, isAuthenticated } = useAuth();
   const navigate = useNavigate();
 
-  const [username, setUsername] = useState("");
+  const [username, setUsername] = useState(
+  import.meta.env.DEV ? "Alexone" : ""
+);
   const [password, setPassword] = useState("");
+
+  
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
@@ -80,9 +84,25 @@ export default function Login() {
               Welcome back
             </h2>
 
-            <p className="mt-2 text-sm text-slate-500">
-              Sign in using the account provided by your administrator.
-            </p>
+           <p className="mt-2 text-sm text-slate-500">
+  Sign in using the review account provided below.
+</p>
+
+<div className="mt-5 rounded-xl border border-blue-200 bg-blue-50 p-4">
+  <div className="mb-2 flex items-center gap-2 text-sm font-bold text-blue-800">
+    <User size={17} />
+    Hackathon Review Account
+  </div>
+
+  <div className="space-y-2 text-sm text-slate-700">
+    <p>
+      <span className="font-semibold">Username:</span> Alexone
+    </p>
+    <p>
+      <span className="font-semibold">Password:</span> Alexone@#$
+    </p>
+  </div>
+</div>
 
             <form onSubmit={handleSubmit} className="mt-8 space-y-5">
               <div>

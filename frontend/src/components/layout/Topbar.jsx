@@ -1,24 +1,75 @@
-import { Menu, RefreshCw, LogOut, UserCircle } from "lucide-react";
+
+import {
+  Menu,
+  RefreshCw,
+  LogOut,
+  LogIn,
+  UserCircle,
+} from "lucide-react";
+
 import { useLocation, useNavigate } from "react-router-dom";
 import { useState } from "react";
 import { useAuth } from "../../context/AuthContext";
 
 const pageInfo = {
-  "/": ["Healthcare overview", "Monitor healthcare capacity, performance and resilience."],
-  "/capacity": ["Capacity Analytics", "Explore healthcare capacity and service pressure."],
-  "/workforce": ["Workforce Intelligence", "Understand workforce availability and pressure."],
-  "/recovery": ["Recovery Analytics", "Explore healthcare performance across pandemic phases."],
-  "/predictions": ["AI Predictions", "Generate experimental ICU occupancy forecasts."],
-  "/comparison": ["System Comparison", "Compare countries and healthcare systems."],
-  "/insights": ["AI Insights Centre", "Explore analytical findings and recommendations."],
-  "/reports": ["Reports Centre", "Generate and download platform reports."],
-  "/users": ["User Management", "Manage platform accounts, roles and organizations."],
-  "/data-imports": ["Data Update Centre", "Validate and import healthcare datasets."],
+  "/": [
+    "Healthcare overview",
+    "Monitor healthcare capacity, performance and resilience.",
+  ],
+  "/capacity": [
+    "Capacity Analytics",
+    "Explore healthcare capacity and service pressure.",
+  ],
+  "/workforce": [
+    "Workforce Intelligence",
+    "Understand workforce availability and pressure.",
+  ],
+  "/recovery": [
+    "Recovery Analytics",
+    "Explore healthcare performance across pandemic phases.",
+  ],
+  "/policy": [
+    "Policy Simulation",
+    "Explore potential healthcare policy scenarios.",
+  ],
+  "/predictions": [
+    "AI Predictions",
+    "Generate experimental ICU occupancy forecasts.",
+  ],
+  "/comparison": [
+    "System Comparison",
+    "Compare countries and healthcare systems.",
+  ],
+  "/insights": [
+    "AI Insights Centre",
+    "Explore analytical findings and recommendations.",
+  ],
+  "/reports": [
+    "Reports Centre",
+    "Generate and download platform reports.",
+  ],
+  "/sustainability": [
+    "Sustainability Centre",
+    "Monitor healthcare resource use and sustainability.",
+  ],
+  "/users": [
+    "User Management",
+    "Manage platform accounts, roles and organizations.",
+  ],
+  "/data-imports": [
+    "Data Update Centre",
+    "Validate and import healthcare datasets.",
+  ],
 };
 
-export default function Topbar({ onMenuClick, onRefresh, loading }) {
+export default function Topbar({
+  onMenuClick,
+  onRefresh,
+  loading,
+}) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
+
   const { user, logout } = useAuth();
 
   const [loggingOut, setLoggingOut] = useState(false);
@@ -30,7 +81,7 @@ export default function Topbar({ onMenuClick, onRefresh, loading }) {
 
     try {
       await logout();
-      navigate("/login", { replace: true });
+      navigate("/", { replace: true });
     } finally {
       setLoggingOut(false);
     }
@@ -38,7 +89,9 @@ export default function Topbar({ onMenuClick, onRefresh, loading }) {
 
   const roleName = user?.role
     ?.split("_")
-    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .map(
+      (word) => word.charAt(0).toUpperCase() + word.slice(1)
+    )
     .join(" ");
 
   return (
@@ -56,6 +109,7 @@ export default function Topbar({ onMenuClick, onRefresh, loading }) {
           <h2 className="truncate text-lg font-bold text-slate-900">
             {title}
           </h2>
+
           <p className="hidden text-xs text-slate-500 sm:block">
             {subtitle}
           </p>
@@ -80,32 +134,46 @@ export default function Topbar({ onMenuClick, onRefresh, loading }) {
           <span className="hidden sm:inline">Refresh</span>
         </button>
 
-        <div className="hidden items-center gap-2 border-l border-slate-200 pl-3 sm:flex">
-          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-100 text-blue-700">
-            <UserCircle size={21} />
-          </div>
+        {user ? (
+          <>
+            <div className="hidden items-center gap-2 border-l border-slate-200 pl-3 sm:flex">
+              <div className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-100 text-blue-700">
+                <UserCircle size={21} />
+              </div>
 
-          <div className="hidden max-w-32 lg:block">
-            <p className="truncate text-xs font-semibold text-slate-800">
-              {user?.username || "User"}
-            </p>
-            <p className="truncate text-[11px] text-slate-500">
-              {roleName}
-            </p>
-          </div>
-        </div>
+              <div className="hidden max-w-32 lg:block">
+                <p className="truncate text-xs font-semibold text-slate-800">
+                  {user.username || "User"}
+                </p>
 
-        <button
-          onClick={handleLogout}
-          disabled={loggingOut}
-          title="Sign out"
-          className="flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm font-medium text-slate-600 hover:border-red-200 hover:bg-red-50 hover:text-red-700 disabled:opacity-50"
-        >
-          <LogOut size={16} />
-          <span className="hidden sm:inline">
-            {loggingOut ? "Signing out..." : "Logout"}
-          </span>
-        </button>
+                <p className="truncate text-[11px] text-slate-500">
+                  {roleName || "Account"}
+                </p>
+              </div>
+            </div>
+
+            <button
+              onClick={handleLogout}
+              disabled={loggingOut}
+              title="Sign out"
+              className="flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm font-medium text-slate-600 hover:border-red-200 hover:bg-red-50 hover:text-red-700 disabled:opacity-50"
+            >
+              <LogOut size={16} />
+
+              <span className="hidden sm:inline">
+                {loggingOut ? "Signing out..." : "Logout"}
+              </span>
+            </button>
+          </>
+        ) : (
+  <button
+    onClick={() => navigate("/login")}
+    className="flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700"
+  >
+    <LogIn size={16} />
+    Login
+  </button>
+)}
       </div>
     </header>
   );

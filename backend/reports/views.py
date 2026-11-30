@@ -5,14 +5,16 @@ from rest_framework.decorators import (
     api_view,
     permission_classes,
 )
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import AllowAny
 
 from accounts.access import get_accessible_health_systems
+from health_systems.models import HealthSystem
+
 from .services import generate_report
 
 
 @api_view(["GET"])
-@permission_classes([IsAuthenticated])
+@permission_classes([AllowAny])
 def download_report(request, report_type):
     allowed_reports = [
         "executive",
@@ -28,9 +30,12 @@ def download_report(request, report_type):
             status=400,
         )
 
-    accessible_systems = get_accessible_health_systems(
-        request.user
-    )
+    if request.user and request.user.is_authenticated:
+        accessible_systems = get_accessible_health_systems(
+            request.user
+        )
+    else:
+        accessible_systems = HealthSystem.objects.all()
 
     try:
         pdf_content = generate_report(

@@ -2,11 +2,22 @@
 from django.db.models import Avg
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
+from health_systems.models import HealthSystem
 
 from performance.models import PerformanceRecord
 from workforce.models import WorkforceRecord
+from health_systems.models import HealthSystem
 
 from accounts.access import get_accessible_health_systems
+
+
+def get_accessible_systems_for_request(request):
+    if request.user and request.user.is_authenticated:
+        return get_accessible_health_systems(request.user)
+
+    return HealthSystem.objects.all()
+
+
 
 
 # These are illustrative planning bands for this hackathon MVP.
@@ -143,6 +154,7 @@ RULES = [
 ]
 
 
+
 def is_flagged(value, rule):
     if value is None:
         return None
@@ -163,7 +175,7 @@ def is_flagged(value, rule):
 
 @api_view(["GET"])
 def insights_overview(request):
-    accessible_systems = get_accessible_health_systems(request.user)
+    accessible_systems = get_accessible_systems_for_request(request)
 
     # Aggregate performance only for authorized systems.
     performance_results = list(

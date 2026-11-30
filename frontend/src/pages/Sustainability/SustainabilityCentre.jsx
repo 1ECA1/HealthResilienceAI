@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useOutletContext } from "react-router-dom";
+import { useAuth } from "../../context/AuthContext";
 import {
   Activity,
   AlertTriangle,
@@ -332,6 +333,7 @@ function EmptyState({ message }) {
 
 export default function SustainabilityCentre() {
   const { systems = [] } = useOutletContext();
+  const { isAuthenticated } = useAuth();
 
   const [activeTab, setActiveTab] = useState("overview");
 
@@ -357,43 +359,46 @@ export default function SustainabilityCentre() {
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(() => emptyRecord("resources", ""));
 
-  const loadRecords = useCallback(async () => {
-    setLoading(true);
-    setError("");
 
-    try {
-      const data = await getSustainabilityRecords({
-        system_id: systemFilter === "all" ? "" : systemFilter,
-        year: yearFilter,
-        quarter: quarterFilter,
-      });
 
-      setRecords(data);
-    } catch (err) {
-      setError(err.message || "Unable to load sustainability records.");
-    } finally {
-      setLoading(false);
-    }
-  }, [systemFilter, yearFilter, quarterFilter]);
+const loadRecords = useCallback(async () => {
+  setLoading(true);
+  setError("");
 
-  const loadForecasts = useCallback(async () => {
-    setForecastLoading(true);
-    setForecastError("");
+  try {
+    const data = await getSustainabilityRecords({
+      system_id: systemFilter === "all" ? "" : systemFilter,
+      year: yearFilter,
+      quarter: quarterFilter,
+    });
 
-    try {
-      const data = await getMedicineStockoutForecast({
-        system_id: systemFilter === "all" ? "" : systemFilter,
-      });
+    setRecords(data);
+  } catch (err) {
+    setError(err.message || "Unable to load sustainability records.");
+  } finally {
+    setLoading(false);
+  }
+}, [systemFilter, yearFilter, quarterFilter]);
 
-      setForecastData(data);
-    } catch (err) {
-      setForecastError(
-        err.message || "Unable to load medicine stockout predictions.",
-      );
-    } finally {
-      setForecastLoading(false);
-    }
-  }, [systemFilter]);
+const loadForecasts = useCallback(async () => {
+  setForecastLoading(true);
+  setForecastError("");
+
+  try {
+    const data = await getMedicineStockoutForecast({
+      system_id: systemFilter === "all" ? "" : systemFilter,
+    });
+
+    setForecastData(data);
+  } catch (err) {
+    setForecastError(
+      err.message || "Unable to load medicine stockout predictions."
+    );
+  } finally {
+    setForecastLoading(false);
+  }
+}, [systemFilter]);
+
 
   function refreshSustainability() {
   loadRecords();
@@ -401,12 +406,21 @@ export default function SustainabilityCentre() {
 }
 
   useEffect(() => {
-    loadRecords();
-  }, [loadRecords]);
+  const task = Promise.resolve().then(() => loadRecords());
 
-  useEffect(() => {
-    loadForecasts();
-  }, [loadForecasts]);
+  return () => {
+    // Prevent scheduling another load from this effect after cleanup.
+    void task;
+  };
+}, [loadRecords]);
+
+useEffect(() => {
+  const task = Promise.resolve().then(() => loadForecasts());
+
+  return () => {
+    void task;
+  };
+}, [loadForecasts]);
 
   const resourceRecords = records.resources;
   const wasteRecords = records.waste;
@@ -417,11 +431,7 @@ export default function SustainabilityCentre() {
     [resourceRecords],
   );
 
-  const dieselTotal = useMemo(
-    () => total(resourceRecords, "diesel_litres"),
-    [resourceRecords],
-  );
-
+  
   const waterTotal = useMemo(
     () => total(resourceRecords, "water_m3"),
     [resourceRecords],
@@ -1020,7 +1030,9 @@ export default function SustainabilityCentre() {
               )}
 
               <th className="px-4 py-3">Data quality</th>
-              <th className="px-4 py-3">Actions</th>
+{isAuthenticated && (
+  <th className="px-4 py-3">Actions</th>
+)}
             </tr>
           </thead>
 
@@ -1106,6 +1118,10 @@ export default function SustainabilityCentre() {
                     <QualityLabel value={record.data_quality} />
                   </td>
 
+{isAuthenticated && (
+  <td className="whitespace-nowrap px-4 py-3">
+    <div className="flex items-center gap-2">
+
                   <td className="whitespace-nowrap px-4 py-3">
                     <div className="flex items-center gap-2">
                       <button
@@ -1127,6 +1143,9 @@ export default function SustainabilityCentre() {
                       </button>
                     </div>
                   </td>
+  </div>
+  </td>
+)}
                 </tr>
               );
             })}
@@ -1736,19 +1755,21 @@ export default function SustainabilityCentre() {
               </p>
             </div>
 
-            <button
-              type="button"
-              onClick={() => openNewForm(activeTab)}
-              className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700"
-            >
-              <Plus size={17} />
-              Add record
-            </button>
+            {isAuthenticated && (
+              <button
+                type="button"
+                onClick={() => openNewForm(activeTab)}
+                className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700"
+              >
+                <Plus size={17} />
+                Add record
+              </button>
+                        )}
           </div>
 
           {/* Data Entry Form */}
 
-          {formOpen && (
+          {isAuthenticated && formOpen && (
             <section className="rounded-2xl border border-blue-200 bg-white p-5 shadow-sm">
               <div className="mb-5 flex items-center justify-between gap-3">
                 <div>

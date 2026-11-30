@@ -5,6 +5,9 @@ HealthResilience AI is a data-driven healthcare intelligence platform designed t
 
 The platform combines healthcare performance analytics, workforce indicators, interactive data visualizations, and machine learning to support evidence-based healthcare planning and resource allocation.
 
+Username: Alexone
+Password: Alexone@#$
+
 **Live Application:** https://health-resilience-ai-one.vercel.app/
 
 **Backend API:** https://healthresilienceai.onrender.com

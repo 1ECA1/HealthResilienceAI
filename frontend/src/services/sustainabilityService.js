@@ -46,6 +46,10 @@ function normalizeRecords(response) {
     return response.results;
   }
 
+  if (Array.isArray(response?.value)) {
+    return response.value;
+  }
+
   return [];
 }
 

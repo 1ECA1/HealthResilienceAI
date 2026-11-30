@@ -1,24 +1,23 @@
 
-from rest_framework import generics
-from rest_framework.exceptions import ValidationError
-from rest_framework.permissions import IsAuthenticated
-
-from accounts.access import get_accessible_health_systems
-
 from datetime import date
 
+from rest_framework import generics
+from rest_framework.exceptions import ValidationError
+from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .services.medicine_forecasting import forecast_medicine_stockouts 
+from accounts.access import get_accessible_health_systems
+from health_systems.models import HealthSystem
 
 from .models import (
-    
     ResourceUsageRecord,
     WasteRecord,
     MedicineInventoryRecord,
     MedicineConsumptionRecord,
 )
+
+from .permissions import ReadOnlyPublicWriteAuthenticated
 
 from .serializers import (
     ResourceUsageRecordSerializer,
@@ -27,9 +26,22 @@ from .serializers import (
     MedicineConsumptionRecordSerializer,
 )
 
+from .services.medicine_forecasting import forecast_medicine_stockouts
+
+
+def get_accessible_systems_for_request(request):
+    """
+    Anonymous visitors can read all public synthetic health-system data.
+    Authenticated users retain their organization-level access restrictions.
+    """
+    if request.user and request.user.is_authenticated:
+        return get_accessible_health_systems(request.user)
+
+    return HealthSystem.objects.all()
+
 
 class SustainabilityQuerysetMixin:
-    permission_classes = [IsAuthenticated]
+    permission_classes = [ReadOnlyPublicWriteAuthenticated]
 
     model = None
 
@@ -66,8 +78,8 @@ class SustainabilityQuerysetMixin:
         return queryset.filter(**{field: value})
 
     def get_queryset(self):
-        accessible_systems = get_accessible_health_systems(
-            self.request.user
+        accessible_systems = get_accessible_systems_for_request(
+            self.request
         )
 
         queryset = self.model.objects.filter(
@@ -110,7 +122,6 @@ class SustainabilityListCreateView(
     SustainabilityQuerysetMixin,
     generics.ListCreateAPIView,
 ):
-
     def perform_create(self, serializer):
         serializer.save(submitted_by=self.request.user)
 
@@ -158,12 +169,14 @@ class MedicineInventoryDetailView(SustainabilityDetailView):
     serializer_class = MedicineInventoryRecordSerializer
 
 
+# Medicine consumption endpoints
+
 class MedicineConsumptionQuerysetMixin:
-    permission_classes = [IsAuthenticated]
+    permission_classes = [ReadOnlyPublicWriteAuthenticated]
 
     def get_queryset(self):
-        accessible_systems = get_accessible_health_systems(
-            self.request.user
+        accessible_systems = get_accessible_systems_for_request(
+            self.request
         )
 
         queryset = MedicineConsumptionRecord.objects.filter(
@@ -225,13 +238,14 @@ class MedicineConsumptionDetailView(
     serializer_class = MedicineConsumptionRecordSerializer
 
 
+# Medicine stockout forecasting
 
 class MedicineStockoutForecastView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [AllowAny]
 
     def get(self, request):
-        accessible_systems = get_accessible_health_systems(
-            request.user
+        accessible_systems = get_accessible_systems_for_request(
+            request
         )
 
         # Optional health-system filter.

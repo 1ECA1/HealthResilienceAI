@@ -13,10 +13,22 @@ from accounts.access import get_accessible_health_systems
 from .serializers import CountrySerializer, HealthSystemSerializer
 
 
+def get_accessible_systems_for_request(request):
+    """
+    Anonymous visitors can explore all available health systems.
+
+    Authenticated users remain restricted to the health systems
+    they are authorized to access.
+    """
+    if request.user and request.user.is_authenticated:
+        return get_accessible_health_systems(request.user)
+
+    return HealthSystem.objects.all()
+
 
 @api_view(["GET"])
 def dashboard_overview(request):
-    accessible_systems = get_accessible_health_systems(request.user)
+    accessible_systems = get_accessible_systems_for_request(request)
 
     performance_records = PerformanceRecord.objects.filter(
         system__in=accessible_systems
@@ -58,10 +70,9 @@ def dashboard_overview(request):
     })
 
 
-
 @api_view(["GET"])
 def countries_list(request):
-    accessible_systems = get_accessible_health_systems(request.user)
+    accessible_systems = get_accessible_systems_for_request(request)
 
     country_ids = accessible_systems.values_list(
         "country_id",
@@ -80,7 +91,7 @@ def countries_list(request):
 
 @api_view(["GET"])
 def health_systems_list(request):
-    systems = get_accessible_health_systems(request.user).select_related(
+    systems = get_accessible_systems_for_request(request).select_related(
         "country"
     )
 
@@ -99,10 +110,9 @@ def health_systems_list(request):
     })
 
 
-
 @api_view(["GET"])
 def capacity_analytics(request):
-    accessible_systems = get_accessible_health_systems(request.user)
+    accessible_systems = get_accessible_systems_for_request(request)
 
     records = PerformanceRecord.objects.filter(
         system__in=accessible_systems
@@ -119,7 +129,6 @@ def capacity_analytics(request):
                 status=400
             )
 
-        # Do not allow users to request systems outside their organization.
         if not accessible_systems.filter(system_id=system_id).exists():
             return Response(
                 {"error": "Health system not found or access denied."},
@@ -152,10 +161,9 @@ def capacity_analytics(request):
     })
 
 
-
 @api_view(["GET"])
 def recovery_analytics(request):
-    accessible_systems = get_accessible_health_systems(request.user)
+    accessible_systems = get_accessible_systems_for_request(request)
 
     records = PerformanceRecord.objects.filter(
         system__in=accessible_systems
@@ -177,10 +185,9 @@ def recovery_analytics(request):
     })
 
 
-
 @api_view(["GET"])
 def comparison_analytics(request):
-    accessible_systems = get_accessible_health_systems(request.user)
+    accessible_systems = get_accessible_systems_for_request(request)
 
     system_ids = request.query_params.get("system_ids")
 
@@ -231,7 +238,7 @@ def comparison_analytics(request):
             )
 
     else:
-        # Default: top 10 systems within the user's authorized scope.
+        # Default: top 10 systems within the accessible scope.
         ids = list(
             PerformanceRecord.objects.filter(
                 system__in=accessible_systems
@@ -311,11 +318,9 @@ def comparison_analytics(request):
     })
 
 
-
-
 @api_view(["GET"])
 def pandemic_shock_recovery(request):
-    accessible_systems = get_accessible_health_systems(request.user)
+    accessible_systems = get_accessible_systems_for_request(request)
 
     phase_rows = (
         PerformanceRecord.objects.filter(system__in=accessible_systems)
@@ -419,7 +424,6 @@ def pandemic_shock_recovery(request):
                     post_value - baseline_value, 2
                 )
 
-                # Identify the worst pandemic phase.
                 worst_phase, worst_value = min(
                     pandemic_values,
                     key=lambda item: item[1] * direction,
@@ -429,14 +433,12 @@ def pandemic_shock_recovery(request):
                 worst_quality = worst_value * direction
                 post_quality = post_value * direction
 
-                # Positive shock means deterioration from baseline.
                 shock_magnitude = round(
                     max(0, baseline_quality - worst_quality), 2
                 )
 
-                # Positive recovery means improvement from the worst phase.
                 recovery_from_worst = round(
-                    (post_quality - worst_quality), 2
+                    post_quality - worst_quality, 2
                 )
 
                 if shock_magnitude > 0:

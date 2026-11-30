@@ -1,4 +1,4 @@
-
+﻿
 import csv
 from io import BytesIO
 from decimal import Decimal
@@ -8,7 +8,7 @@ from django.utils import timezone
 
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.exceptions import ValidationError
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import AllowAny
 
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
@@ -32,13 +32,26 @@ from .models import (
 )
 
 
+
+def get_accessible_systems_for_request(request):
+    """
+    Authenticated users see only their accessible systems.
+    Anonymous visitors can explore all available systems.
+    """
+    if request.user and request.user.is_authenticated:
+        return get_accessible_health_systems(request.user)
+
+    from health_systems.models import HealthSystem
+    return HealthSystem.objects.all()
+
+
 def filtered_records(request, model):
     """
     Return only records belonging to health systems accessible
     to the authenticated user, with optional reporting filters.
     """
 
-    accessible_systems = get_accessible_health_systems(request.user)
+    accessible_systems = get_accessible_systems_for_request(request)
 
     queryset = model.objects.filter(
         system__in=accessible_systems
@@ -125,7 +138,7 @@ def csv_response(request, model, filename, headers, row_builder):
 
 
 @api_view(["GET"])
-@permission_classes([IsAuthenticated])
+@permission_classes([AllowAny])
 def export_resources_csv(request):
     return csv_response(
         request=request,
@@ -173,7 +186,7 @@ def export_resources_csv(request):
 
 
 @api_view(["GET"])
-@permission_classes([IsAuthenticated])
+@permission_classes([AllowAny])
 def export_waste_csv(request):
     return csv_response(
         request=request,
@@ -217,7 +230,7 @@ def export_waste_csv(request):
 
 
 @api_view(["GET"])
-@permission_classes([IsAuthenticated])
+@permission_classes([AllowAny])
 def export_inventory_csv(request):
     return csv_response(
         request=request,
@@ -327,19 +340,13 @@ def report_table(data, widths):
 
 
 @api_view(["GET"])
-@permission_classes([IsAuthenticated])
+@permission_classes([AllowAny])
 def sustainability_pdf_report(request):
     resources = list(filtered_records(request, ResourceUsageRecord))
     waste = list(filtered_records(request, WasteRecord))
     inventory = list(filtered_records(request, MedicineInventoryRecord))
 
-    accessible_systems = get_accessible_health_systems(request.user)
-
     system_id = request.query_params.get("system_id")
-    if system_id:
-        accessible_systems = accessible_systems.filter(
-            system_id=int(system_id)
-        )
 
     resource_systems = {
         record.system_id for record in resources
@@ -664,3 +671,4 @@ def sustainability_pdf_report(request):
     )
 
     return response
+
