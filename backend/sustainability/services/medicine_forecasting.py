@@ -209,6 +209,20 @@ def forecast_medicine_stockouts(
 
         history_count = len(observed_months)
 
+                # Determine the quality of the consumption history.
+        quality_values = {
+            record.data_quality
+            for record in records
+            if record.data_quality
+        }
+
+        if len(quality_values) > 1:
+            data_quality = "mixed"
+        elif quality_values:
+            data_quality = next(iter(quality_values))
+        else:
+            data_quality = "unknown"
+
         latest_consumption = (
             max(
                 records,
@@ -282,6 +296,7 @@ def forecast_medicine_stockouts(
                 else None
             ),
             "history_months_available": history_count,
+            "data_quality": data_quality,
             "average_monthly_consumption": None,
             "forecast_consumption": None,
             "estimated_days_until_stockout": None,

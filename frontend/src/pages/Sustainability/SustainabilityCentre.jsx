@@ -34,6 +34,9 @@ import {
   getMedicineStockoutForecast,
   saveSustainabilityRecord,
   deleteSustainabilityRecord,
+  getMedicineConsumptionRecords,
+  saveMedicineConsumptionRecord,
+  deleteMedicineConsumptionRecord,
 } from "../../services/sustainabilityService";
 
 const tabs = [
@@ -347,6 +350,9 @@ export default function SustainabilityCentre() {
     inventory: [],
   });
 
+  const [monthlyConsumption, setMonthlyConsumption] = useState([]);
+  const [monthlyFormOpen, setMonthlyFormOpen] = useState(false);
+  const [monthlyEditingId, setMonthlyEditingId] = useState(null);
   const [loading, setLoading] = useState(true);
   const [forecastData, setForecastData] = useState(null);
   const [forecastLoading, setForecastLoading] = useState(true);
@@ -359,68 +365,92 @@ export default function SustainabilityCentre() {
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(() => emptyRecord("resources", ""));
 
+  const [monthlyForm, setMonthlyForm] = useState({
+    system: "",
+    medicine_name: "",
+    product_code: "",
+    unit_of_measure: "unit",
+    reporting_year: new Date().getFullYear(),
+    reporting_month: new Date().getMonth() + 1,
+    quantity_used: "",
+    stock_on_hand: "",
+    on_order_quantity: "",
+    lead_time_days: "",
+    safety_stock_quantity: "",
+    stockout_days: 0,
+    data_quality: "measured",
+    source_reference: "",
+    notes: "",
+  });
 
+  const loadRecords = useCallback(async () => {
+    setLoading(true);
+    setError("");
 
-const loadRecords = useCallback(async () => {
-  setLoading(true);
-  setError("");
+    try {
+      const filters = {
+        system_id: systemFilter === "all" ? "" : systemFilter,
+        year: yearFilter,
+        quarter: quarterFilter,
+      };
 
-  try {
-    const data = await getSustainabilityRecords({
-      system_id: systemFilter === "all" ? "" : systemFilter,
-      year: yearFilter,
-      quarter: quarterFilter,
-    });
+      const [data, monthlyData] = await Promise.all([
+        getSustainabilityRecords(filters),
+        getMedicineConsumptionRecords({
+          system_id: systemFilter === "all" ? "" : systemFilter,
+          year: yearFilter,
+        }),
+      ]);
 
-    setRecords(data);
-  } catch (err) {
-    setError(err.message || "Unable to load sustainability records.");
-  } finally {
-    setLoading(false);
-  }
-}, [systemFilter, yearFilter, quarterFilter]);
+      setRecords(data);
+      setMonthlyConsumption(monthlyData);
+    } catch (err) {
+      setError(err.message || "Unable to load sustainability records.");
+    } finally {
+      setLoading(false);
+    }
+  }, [systemFilter, yearFilter, quarterFilter]);
 
-const loadForecasts = useCallback(async () => {
-  setForecastLoading(true);
-  setForecastError("");
+  const loadForecasts = useCallback(async () => {
+    setForecastLoading(true);
+    setForecastError("");
 
-  try {
-    const data = await getMedicineStockoutForecast({
-      system_id: systemFilter === "all" ? "" : systemFilter,
-    });
+    try {
+      const data = await getMedicineStockoutForecast({
+        system_id: systemFilter === "all" ? "" : systemFilter,
+      });
 
-    setForecastData(data);
-  } catch (err) {
-    setForecastError(
-      err.message || "Unable to load medicine stockout predictions."
-    );
-  } finally {
-    setForecastLoading(false);
-  }
-}, [systemFilter]);
-
+      setForecastData(data);
+    } catch (err) {
+      setForecastError(
+        err.message || "Unable to load medicine stockout predictions.",
+      );
+    } finally {
+      setForecastLoading(false);
+    }
+  }, [systemFilter]);
 
   function refreshSustainability() {
-  loadRecords();
-  loadForecasts();
-}
+    loadRecords();
+    loadForecasts();
+  }
 
   useEffect(() => {
-  const task = Promise.resolve().then(() => loadRecords());
+    const task = Promise.resolve().then(() => loadRecords());
 
-  return () => {
-    // Prevent scheduling another load from this effect after cleanup.
-    void task;
-  };
-}, [loadRecords]);
+    return () => {
+      // Prevent scheduling another load from this effect after cleanup.
+      void task;
+    };
+  }, [loadRecords]);
 
-useEffect(() => {
-  const task = Promise.resolve().then(() => loadForecasts());
+  useEffect(() => {
+    const task = Promise.resolve().then(() => loadForecasts());
 
-  return () => {
-    void task;
-  };
-}, [loadForecasts]);
+    return () => {
+      void task;
+    };
+  }, [loadForecasts]);
 
   const resourceRecords = records.resources;
   const wasteRecords = records.waste;
@@ -431,7 +461,6 @@ useEffect(() => {
     [resourceRecords],
   );
 
-  
   const waterTotal = useMemo(
     () => total(resourceRecords, "water_m3"),
     [resourceRecords],
@@ -641,6 +670,156 @@ useEffect(() => {
     setError("");
     setSuccess("");
   }
+
+  function openNewMonthlyForm() {
+  const defaultSystem =
+    systemFilter !== "all" ? systemFilter : systems[0]?.system_id || "";
+
+  setMonthlyEditingId(null);
+  setMonthlyForm({
+    system: String(defaultSystem),
+    medicine_name: "",
+    product_code: "",
+    unit_of_measure: "unit",
+    reporting_year: new Date().getFullYear(),
+    reporting_month: new Date().getMonth() + 1,
+    quantity_used: "",
+    stock_on_hand: "",
+    on_order_quantity: "",
+    lead_time_days: "",
+    safety_stock_quantity: "",
+    stockout_days: 0,
+    data_quality: "measured",
+    source_reference: "",
+    notes: "",
+  });
+
+  setMonthlyFormOpen(true);
+  setError("");
+  setSuccess("");
+}
+
+function openEditMonthlyForm(record) {
+  setMonthlyEditingId(record.id);
+
+  setMonthlyForm({
+    system: String(record.system),
+    medicine_name: record.medicine_name || "",
+    product_code: record.product_code || "",
+    unit_of_measure: record.unit_of_measure || "unit",
+    reporting_year: String(record.reporting_year),
+    reporting_month: String(record.reporting_month),
+    quantity_used: String(record.quantity_used ?? ""),
+    stock_on_hand: String(record.stock_on_hand ?? ""),
+    on_order_quantity: String(record.on_order_quantity ?? ""),
+    lead_time_days: String(record.lead_time_days ?? ""),
+    safety_stock_quantity: String(record.safety_stock_quantity ?? ""),
+    stockout_days: String(record.stockout_days ?? 0),
+    data_quality: record.data_quality || "measured",
+    source_reference: record.source_reference || "",
+    notes: record.notes || "",
+  });
+
+  setMonthlyFormOpen(true);
+  setError("");
+  setSuccess("");
+}
+
+function closeMonthlyForm() {
+  setMonthlyFormOpen(false);
+  setMonthlyEditingId(null);
+}
+
+function handleMonthlyFormChange(event) {
+  const { name, value } = event.target;
+
+  setMonthlyForm((current) => ({
+    ...current,
+    [name]: value,
+  }));
+}
+function buildMonthlyPayload() {
+  return {
+    system: Number(monthlyForm.system),
+    medicine_name: monthlyForm.medicine_name.trim(),
+    product_code: monthlyForm.product_code.trim(),
+    unit_of_measure: monthlyForm.unit_of_measure,
+    reporting_year: Number(monthlyForm.reporting_year),
+    reporting_month: Number(monthlyForm.reporting_month),
+    quantity_used: Number(monthlyForm.quantity_used),
+    stock_on_hand: optionalNumber(monthlyForm.stock_on_hand),
+    on_order_quantity: optionalNumber(monthlyForm.on_order_quantity),
+    lead_time_days: optionalNumber(monthlyForm.lead_time_days),
+    safety_stock_quantity: optionalNumber(
+      monthlyForm.safety_stock_quantity,
+    ),
+    stockout_days: Number(monthlyForm.stockout_days || 0),
+    data_quality: monthlyForm.data_quality,
+    source_reference: monthlyForm.source_reference.trim(),
+    notes: monthlyForm.notes.trim(),
+  };
+}
+
+async function handleMonthlySave(event) {
+  event.preventDefault();
+  const isEditing = Boolean(monthlyEditingId);
+
+  setSaving(true);
+  setError("");
+  setSuccess("");
+
+  try {
+    await saveMedicineConsumptionRecord(
+      buildMonthlyPayload(),
+      monthlyEditingId,
+    );
+
+    closeMonthlyForm();
+
+    setSuccess(
+  isEditing
+    ? "Monthly medicine consumption updated successfully."
+    : "Monthly medicine consumption saved successfully.",
+);
+
+    await loadRecords();
+    await loadForecasts();
+  } catch (err) {
+    setError(
+      err.message || "Unable to save monthly medicine consumption.",
+    );
+  } finally {
+    setSaving(false);
+  }
+}
+
+async function handleMonthlyDelete(recordId) {
+  const confirmed = window.confirm(
+    "Are you sure you want to delete this monthly medicine consumption record?",
+  );
+
+  if (!confirmed) return;
+
+  setError("");
+  setSuccess("");
+
+  try {
+    await deleteMedicineConsumptionRecord(recordId);
+
+    if (monthlyEditingId === recordId) {
+      closeMonthlyForm();
+    }
+
+    setSuccess("Monthly medicine consumption deleted successfully.");
+
+    await loadRecords();
+    await loadForecasts();
+  } catch (err) {
+    setError(
+      err.message || "Unable to delete monthly medicine consumption.",
+    );
+  }
+}
 
   function closeForm() {
     setFormOpen(false);
@@ -1030,9 +1209,7 @@ useEffect(() => {
               )}
 
               <th className="px-4 py-3">Data quality</th>
-{isAuthenticated && (
-  <th className="px-4 py-3">Actions</th>
-)}
+              {isAuthenticated && <th className="px-4 py-3">Actions</th>}
             </tr>
           </thead>
 
@@ -1118,34 +1295,30 @@ useEffect(() => {
                     <QualityLabel value={record.data_quality} />
                   </td>
 
-{isAuthenticated && (
+                  {isAuthenticated && (
   <td className="whitespace-nowrap px-4 py-3">
     <div className="flex items-center gap-2">
+      <button
+        type="button"
+        title="Edit record"
+        onClick={() => openEditForm(type, record)}
+        className="rounded-lg p-2 text-blue-600 hover:bg-blue-50"
+      >
+        <Pencil size={16} />
+      </button>
 
-                  <td className="whitespace-nowrap px-4 py-3">
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        title="Edit record"
-                        onClick={() => openEditForm(type, record)}
-                        className="rounded-lg p-2 text-blue-600 hover:bg-blue-50"
-                      >
-                        <Pencil size={16} />
-                      </button>
-
-                      <button
-                        type="button"
-                        title="Delete record"
-                        onClick={() => handleDelete(type, record.id)}
-                        className="rounded-lg p-2 text-red-600 hover:bg-red-50"
-                      >
-                        <Trash2 size={16} />
-                      </button>
-                    </div>
-                  </td>
-  </div>
+      <button
+        type="button"
+        title="Delete record"
+        onClick={() => handleDelete(type, record.id)}
+        className="rounded-lg p-2 text-red-600 hover:bg-red-50"
+      >
+        <Trash2 size={16} />
+      </button>
+    </div>
   </td>
 )}
+                  
                 </tr>
               );
             })}
@@ -1764,7 +1937,7 @@ useEffect(() => {
                 <Plus size={17} />
                 Add record
               </button>
-                        )}
+            )}
           </div>
 
           {/* Data Entry Form */}
@@ -1848,13 +2021,353 @@ useEffect(() => {
           {/* Records Table */}
 
           {loading ? (
-            <div className="flex items-center justify-center rounded-xl border border-slate-200 bg-white py-14 text-sm text-slate-500">
-              <RefreshCw size={18} className="mr-2 animate-spin" />
-              Loading records...
-            </div>
-          ) : (
-            renderRecordTable(activeTab)
-          )}
+  <div className="flex items-center justify-center rounded-xl border border-slate-200 bg-white py-14 text-sm text-slate-500">
+    <RefreshCw size={18} className="mr-2 animate-spin" />
+    Loading records...
+  </div>
+) : (
+  renderRecordTable(activeTab)
+)}
+
+{/* Monthly Medicine Consumption */}
+
+{activeTab === "inventory" && (
+  <section className="space-y-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h2 className="text-lg font-bold text-slate-900">
+          Monthly Medicine Consumption
+        </h2>
+        <p className="mt-1 text-sm text-slate-500">
+          Record medicine usage, available stock and stockout information
+          for each month.
+        </p>
+      </div>
+
+      {isAuthenticated && (
+        <button
+          type="button"
+          onClick={openNewMonthlyForm}
+          className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700"
+        >
+          <Plus size={17} />
+          Add monthly record
+        </button>
+      )}
+    </div>
+
+    {/* Monthly Form */}
+
+    {isAuthenticated && monthlyFormOpen && (
+      <form
+        onSubmit={handleMonthlySave}
+        className="space-y-5 rounded-xl border border-emerald-200 bg-emerald-50/40 p-5"
+      >
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <h3 className="font-semibold text-slate-900">
+              {monthlyEditingId
+                ? "Update monthly consumption"
+                : "New monthly consumption"}
+            </h3>
+            <p className="mt-1 text-xs text-slate-500">
+              Enter the medicine consumption information for one reporting
+              month.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={closeMonthlyForm}
+            className="rounded-lg p-2 text-slate-500 hover:bg-slate-100"
+            aria-label="Close monthly form"
+          >
+            <X size={19} />
+          </button>
+        </div>
+
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <FormSelect
+            label="Health system"
+            name="system"
+            value={monthlyForm.system}
+            onChange={handleMonthlyFormChange}
+            required
+            options={[
+              ["", "Select health system"],
+              ...systems.map((system) => [
+                String(system.system_id),
+                `${system.system_name} - ${system.country_name}`,
+              ]),
+            ]}
+          />
+
+          <FormInput
+            label="Medicine name"
+            name="medicine_name"
+            value={monthlyForm.medicine_name}
+            onChange={handleMonthlyFormChange}
+            required
+            placeholder="e.g. Paracetamol"
+          />
+
+          <FormInput
+            label="Product code"
+            name="product_code"
+            value={monthlyForm.product_code}
+            onChange={handleMonthlyFormChange}
+            placeholder="Optional"
+          />
+
+          <FormSelect
+            label="Unit of measure"
+            name="unit_of_measure"
+            value={monthlyForm.unit_of_measure}
+            onChange={handleMonthlyFormChange}
+            options={medicineUnits}
+          />
+
+          <FormInput
+            label="Reporting year"
+            name="reporting_year"
+            type="number"
+            value={monthlyForm.reporting_year}
+            onChange={handleMonthlyFormChange}
+            required
+            min="2000"
+          />
+
+          <FormSelect
+            label="Reporting month"
+            name="reporting_month"
+            value={monthlyForm.reporting_month}
+            onChange={handleMonthlyFormChange}
+            required
+            options={[
+              ["", "Select month"],
+              ...Array.from({ length: 12 }, (_, index) => [
+                String(index + 1),
+                new Date(2000, index).toLocaleString("en", {
+                  month: "long",
+                }),
+              ]),
+            ]}
+          />
+
+          <FormInput
+            label="Quantity used"
+            name="quantity_used"
+            type="number"
+            value={monthlyForm.quantity_used}
+            onChange={handleMonthlyFormChange}
+            required
+            min="0"
+            step="0.01"
+          />
+
+          <FormInput
+            label="Stock on hand"
+            name="stock_on_hand"
+            type="number"
+            value={monthlyForm.stock_on_hand}
+            onChange={handleMonthlyFormChange}
+            min="0"
+            step="0.01"
+          />
+
+          <FormInput
+            label="On-order quantity"
+            name="on_order_quantity"
+            type="number"
+            value={monthlyForm.on_order_quantity}
+            onChange={handleMonthlyFormChange}
+            min="0"
+            step="0.01"
+          />
+
+          <FormInput
+            label="Lead time (days)"
+            name="lead_time_days"
+            type="number"
+            value={monthlyForm.lead_time_days}
+            onChange={handleMonthlyFormChange}
+            min="0"
+          />
+
+          <FormInput
+            label="Safety stock quantity"
+            name="safety_stock_quantity"
+            type="number"
+            value={monthlyForm.safety_stock_quantity}
+            onChange={handleMonthlyFormChange}
+            min="0"
+            step="0.01"
+          />
+
+          <FormInput
+            label="Stockout days"
+            name="stockout_days"
+            type="number"
+            value={monthlyForm.stockout_days}
+            onChange={handleMonthlyFormChange}
+            min="0"
+            max="31"
+          />
+
+          <FormSelect
+            label="Data quality"
+            name="data_quality"
+            value={monthlyForm.data_quality}
+            onChange={handleMonthlyFormChange}
+            options={[
+              ["measured", "Measured"],
+              ["estimated", "Estimated"],
+            ]}
+          />
+
+          <FormInput
+            label="Source reference"
+            name="source_reference"
+            value={monthlyForm.source_reference}
+            onChange={handleMonthlyFormChange}
+            placeholder="Optional source"
+          />
+
+          <FormTextarea
+            label="Notes"
+            name="notes"
+            value={monthlyForm.notes}
+            onChange={handleMonthlyFormChange}
+          />
+        </div>
+
+        <div className="flex flex-wrap gap-3">
+          <button
+            type="submit"
+            disabled={saving || systems.length === 0}
+            className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-semibold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {saving ? (
+              <RefreshCw size={16} className="animate-spin" />
+            ) : (
+              <Save size={16} />
+            )}
+
+            {saving
+              ? "Saving..."
+              : monthlyEditingId
+                ? "Update monthly record"
+                : "Save monthly record"}
+          </button>
+
+          <button
+            type="button"
+            onClick={closeMonthlyForm}
+            disabled={saving}
+            className="rounded-xl border border-slate-300 px-5 py-3 text-sm font-semibold text-slate-600 hover:bg-slate-50"
+          >
+            Cancel
+          </button>
+        </div>
+      </form>
+    )}
+
+    {/* Monthly Records Table */}
+
+    {monthlyConsumption.length === 0 ? (
+      <EmptyState message="No monthly medicine consumption records match the selected filters." />
+    ) : (
+      <div className="overflow-x-auto rounded-xl border border-slate-200">
+        <table className="min-w-full text-left text-sm">
+          <thead className="bg-slate-50 text-xs uppercase text-slate-500">
+            <tr>
+              <th className="px-4 py-3">Health system</th>
+              <th className="px-4 py-3">Month</th>
+              <th className="px-4 py-3">Medicine</th>
+              <th className="px-4 py-3">Quantity used</th>
+              <th className="px-4 py-3">Stock on hand</th>
+              <th className="px-4 py-3">On order</th>
+              <th className="px-4 py-3">Stockout days</th>
+              <th className="px-4 py-3">Data quality</th>
+              {isAuthenticated && (
+                <th className="px-4 py-3">Actions</th>
+              )}
+            </tr>
+          </thead>
+
+          <tbody className="divide-y divide-slate-100">
+            {monthlyConsumption.map((record) => (
+              <tr key={record.id} className="hover:bg-slate-50/70">
+                <td className="whitespace-nowrap px-4 py-3 font-medium text-slate-800">
+                  {record.system_name || `System ${record.system}`}
+                </td>
+
+                <td className="whitespace-nowrap px-4 py-3 text-slate-600">
+                  {new Date(
+                    2000,
+                    Number(record.reporting_month) - 1,
+                  ).toLocaleString("en", {
+                    month: "short",
+                  })}{" "}
+                  {record.reporting_year}
+                </td>
+
+                <td className="whitespace-nowrap px-4 py-3 font-medium text-slate-800">
+                  {record.medicine_name}
+                </td>
+
+                <td className="whitespace-nowrap px-4 py-3">
+                  {formatNumber(record.quantity_used)}{" "}
+                  {record.unit_of_measure}
+                </td>
+
+                <td className="px-4 py-3">
+                  {formatNumber(record.stock_on_hand)}
+                </td>
+
+                <td className="px-4 py-3">
+                  {formatNumber(record.on_order_quantity)}
+                </td>
+
+                <td className="px-4 py-3">
+                  {record.stockout_days ?? 0}
+                </td>
+
+                <td className="px-4 py-3">
+                  <QualityLabel value={record.data_quality} />
+                </td>
+
+                {isAuthenticated && (
+                  <td className="whitespace-nowrap px-4 py-3">
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        title="Edit monthly record"
+                        onClick={() => openEditMonthlyForm(record)}
+                        className="rounded-lg p-2 text-blue-600 hover:bg-blue-50"
+                      >
+                        <Pencil size={16} />
+                      </button>
+
+                      <button
+                        type="button"
+                        title="Delete monthly record"
+                        onClick={() => handleMonthlyDelete(record.id)}
+                        className="rounded-lg p-2 text-red-600 hover:bg-red-50"
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    </div>
+                  </td>
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    )}
+  </section>
+)}
         </section>
       )}
 
@@ -1878,172 +2391,236 @@ useEffect(() => {
         records, not verified environmental performance ratings.
       </div>
 
+      {/* Medicine Stockout Predictions */}
 
-{/* Medicine Stockout Predictions */}
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <div className="flex items-center gap-2">
+              <Package className="text-blue-600" size={21} />
+              <h2 className="font-semibold text-slate-900">
+                Medicine Stockout Predictions
+              </h2>
+            </div>
 
-<section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-  <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
-    <div>
-      <div className="flex items-center gap-2">
-        <Package className="text-blue-600" size={21} />
-        <h2 className="font-semibold text-slate-900">
-          Medicine Stockout Predictions
-        </h2>
-      </div>
-
-      <p className="mt-1 text-sm text-slate-500">
-        Forecast medicine availability using recorded consumption and inventory.
-      </p>
-    </div>
-
-    {forecastData?.forecast_month && (
-      <span className="rounded-full bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700">
-        Forecast: {forecastData.forecast_month}
-      </span>
-    )}
-  </div>
-
-  {forecastLoading ? (
-    <div className="flex items-center justify-center py-12 text-sm text-slate-500">
-      <RefreshCw size={18} className="mr-2 animate-spin" />
-      Analysing medicine inventory...
-    </div>
-  ) : forecastError ? (
-    <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
-      {forecastError}
-    </div>
-  ) : !forecastData || forecastData.total_medicines === 0 ? (
-    <EmptyState message="No medicine inventory records are available for stockout analysis." />
-  ) : (
-    <>
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-        {[
-          {
-            label: "Medicines analysed",
-            value: forecastData.total_medicines,
-            style: "bg-slate-50 text-slate-900",
-          },
-          {
-            label: "Forecasts available",
-            value: forecastData.forecast_available,
-            style: "bg-emerald-50 text-emerald-800",
-          },
-          {
-            label: "Insufficient history",
-            value: forecastData.insufficient_history,
-            style: "bg-amber-50 text-amber-800",
-          },
-          {
-            label: "High risk",
-            value: forecastData.high_risk,
-            style: "bg-red-50 text-red-800",
-          },
-          {
-            label: "Medium risk",
-            value: forecastData.medium_risk,
-            style: "bg-orange-50 text-orange-800",
-          },
-        ].map((item) => (
-          <div key={item.label} className={`rounded-xl p-4 ${item.style}`}>
-            <p className="text-xs font-medium opacity-80">
-              {item.label}
-            </p>
-            <p className="mt-2 text-2xl font-bold">
-              {item.value ?? 0}
+            <p className="mt-1 text-sm text-slate-500">
+              Forecast medicine availability using recorded consumption and
+              inventory.
             </p>
           </div>
-        ))}
-      </div>
 
-      <div className="mt-5 overflow-x-auto rounded-xl border border-slate-200">
-        <table className="min-w-full text-left text-sm">
-          <thead className="bg-slate-50 text-xs uppercase text-slate-500">
-            <tr>
-              <th className="px-4 py-3">Medicine</th>
-              <th className="px-4 py-3">Health system</th>
-              <th className="px-4 py-3">Available stock</th>
-              <th className="px-4 py-3">Monthly usage</th>
-              <th className="px-4 py-3">Days until stockout</th>
-              <th className="px-4 py-3">Risk</th>
-              <th className="px-4 py-3">Forecast status</th>
-            </tr>
-          </thead>
+          {forecastData?.forecast_month && (
+            <span className="rounded-full bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700">
+              Forecast: {forecastData.forecast_month}
+            </span>
+          )}
+        </div>
 
-          <tbody className="divide-y divide-slate-100">
-            {forecastData.results.map((item, index) => (
-              <tr key={`${item.system_id}-${item.product_code}-${index}`}>
-                <td className="whitespace-nowrap px-4 py-3 font-semibold text-slate-800">
-                  {item.medicine_name}
-                  {item.product_code && (
-                    <p className="text-xs font-normal text-slate-400">
-                      {item.product_code}
-                    </p>
-                  )}
-                </td>
+        {forecastLoading ? (
+          <div className="flex items-center justify-center py-12 text-sm text-slate-500">
+            <RefreshCw size={18} className="mr-2 animate-spin" />
+            Analysing medicine inventory...
+          </div>
+        ) : forecastError ? (
+          <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700">
+            {forecastError}
+          </div>
+        ) : !forecastData || forecastData.total_medicines === 0 ? (
+          <EmptyState message="No medicine inventory records are available for stockout analysis." />
+        ) : (
+          <>
+            {/* Forecast summary cards */}
 
-                <td className="whitespace-nowrap px-4 py-3 text-slate-600">
-                  {item.system_name}
-                </td>
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-6">
+              {[
+                {
+                  label: "Medicines analysed",
+                  value: forecastData.total_medicines,
+                  style: "bg-slate-50 text-slate-900",
+                },
+                {
+                  label: "Forecasts available",
+                  value: forecastData.forecast_available,
+                  style: "bg-emerald-50 text-emerald-800",
+                },
+                {
+                  label: "Insufficient history",
+                  value: forecastData.insufficient_history,
+                  style: "bg-amber-50 text-amber-800",
+                },
+                {
+                  label: "High risk",
+                  value: forecastData.high_risk,
+                  style: "bg-red-50 text-red-800",
+                },
+                {
+                  label: "Medium risk",
+                  value: forecastData.medium_risk,
+                  style: "bg-orange-50 text-orange-800",
+                },
+                {
+                  label: "Low risk",
+                  value: forecastData.low_risk,
+                  style: "bg-blue-50 text-blue-800",
+                },
+              ].map((item) => (
+                <div
+                  key={item.label}
+                  className={`rounded-xl p-4 ${item.style}`}
+                >
+                  <p className="text-xs font-medium opacity-80">{item.label}</p>
+                  <p className="mt-2 text-2xl font-bold">{item.value ?? 0}</p>
+                </div>
+              ))}
+            </div>
 
-                <td className="px-4 py-3">
-                  {formatNumber(item.available_stock)}
-                </td>
+            {/* Forecast results table */}
 
-                <td className="px-4 py-3">
-                  {formatNumber(item.average_monthly_consumption)}
-                </td>
+            <div className="mt-5 overflow-x-auto rounded-xl border border-slate-200">
+              <table className="min-w-max w-full text-left text-sm">
+                <thead className="bg-slate-50 text-xs uppercase text-slate-500">
+                  <tr>
+                    <th className="px-4 py-3">Medicine</th>
+                    <th className="px-4 py-3">Health system</th>
+                    <th className="px-4 py-3">Available stock</th>
+                    <th className="px-4 py-3">Monthly usage</th>
+                    <th className="px-4 py-3">Forecast usage</th>
+                    <th className="px-4 py-3">History</th>
+                    <th className="px-4 py-3">Data quality</th>
+                    <th className="px-4 py-3">Reorder quantity</th>
+                    <th className="px-4 py-3">Days until stockout</th>
+                    <th className="px-4 py-3">Risk</th>
+                    <th className="px-4 py-3">Forecast status</th>
+                  </tr>
+                </thead>
 
-                <td className="px-4 py-3">
-                  {item.estimated_days_until_stockout == null
-                    ? "N/A"
-                    : `${formatNumber(item.estimated_days_until_stockout)} days`}
-                </td>
+                <tbody className="divide-y divide-slate-100">
+                  {forecastData.results.map((item, index) => (
+                    <tr key={`${item.system_id}-${item.product_code}-${index}`}>
+                      <td className="whitespace-nowrap px-4 py-3 font-semibold text-slate-800">
+                        {item.medicine_name}
+                        {item.product_code && (
+                          <p className="text-xs font-normal text-slate-400">
+                            {item.product_code}
+                          </p>
+                        )}
+                      </td>
 
-                <td className="px-4 py-3">
-                  <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
-                    item.risk_level === "high"
-                      ? "bg-red-50 text-red-700"
-                      : item.risk_level === "medium"
-                        ? "bg-orange-50 text-orange-700"
-                        : item.risk_level === "low"
-                          ? "bg-emerald-50 text-emerald-700"
-                          : "bg-slate-100 text-slate-600"
-                  }`}>
-                    {(item.risk_level || "unknown").replaceAll("_", " ")}
-                  </span>
-                </td>
+                      <td className="whitespace-nowrap px-4 py-3 text-slate-600">
+                        {item.system_name}
+                      </td>
 
-                <td className="px-4 py-3">
-                  <span className="text-xs font-medium text-slate-600">
-                    {(item.forecast_status || "unknown").replaceAll("_", " ")}
-                  </span>
-                  {item.forecast_message && (
-                    <p className="mt-1 max-w-xs text-xs text-amber-700">
-                      {item.forecast_message}
-                    </p>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+                      <td className="whitespace-nowrap px-4 py-3">
+                        {formatNumber(item.available_stock)}
+                      </td>
 
-      <div className="mt-4 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs leading-5 text-amber-800">
-        <AlertTriangle size={17} className="mt-0.5 shrink-0" />
-        <p>
-          Predictions require sufficient monthly consumption history.
-          Records marked insufficient history are not assigned estimated
-          stockout dates or risk classifications. Reorder recommendations
-          should only be acted on when the required stock and supply data
-          are available.
-        </p>
-      </div>
-    </>
-  )}
-</section>
+                      <td className="whitespace-nowrap px-4 py-3">
+                        {item.average_monthly_consumption == null
+                          ? "N/A"
+                          : formatNumber(item.average_monthly_consumption)}
+                      </td>
 
+                      <td className="whitespace-nowrap px-4 py-3 font-medium text-blue-700">
+                        {item.forecast_consumption == null
+                          ? "N/A"
+                          : formatNumber(item.forecast_consumption)}
+                      </td>
+
+                      <td className="whitespace-nowrap px-4 py-3 text-slate-600">
+                        {item.history_months_available ?? 0}/6 months
+                      </td>
+
+                      <td className="whitespace-nowrap px-4 py-3">
+                        <span
+                          className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
+                            item.data_quality === "measured"
+                              ? "bg-emerald-50 text-emerald-700"
+                              : item.data_quality === "estimated"
+                                ? "bg-amber-50 text-amber-700"
+                                : item.data_quality === "mixed"
+                                  ? "bg-purple-50 text-purple-700"
+                                  : "bg-slate-100 text-slate-600"
+                          }`}
+                        >
+                          {(item.data_quality || "unknown").replaceAll(
+                            "_",
+                            " ",
+                          )}
+                        </span>
+                      </td>
+
+                      <td className="whitespace-nowrap px-4 py-3">
+                        {item.recommended_reorder_quantity == null
+                          ? "N/A"
+                          : formatNumber(item.recommended_reorder_quantity)}
+                      </td>
+
+                      <td className="whitespace-nowrap px-4 py-3">
+                        {item.estimated_days_until_stockout == null
+                          ? "N/A"
+                          : `${formatNumber(item.estimated_days_until_stockout)} days`}
+                      </td>
+
+                      <td className="whitespace-nowrap px-4 py-3">
+                        <span
+                          className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
+                            item.risk_level === "high"
+                              ? "bg-red-50 text-red-700"
+                              : item.risk_level === "medium"
+                                ? "bg-orange-50 text-orange-700"
+                                : item.risk_level === "low"
+                                  ? "bg-emerald-50 text-emerald-700"
+                                  : "bg-slate-100 text-slate-600"
+                          }`}
+                        >
+                          {(item.risk_level || "unknown").replaceAll("_", " ")}
+                        </span>
+                      </td>
+
+                      <td className="px-4 py-3">
+                        <span className="text-xs font-medium text-slate-600">
+                          {(item.forecast_status || "unknown").replaceAll(
+                            "_",
+                            " ",
+                          )}
+                        </span>
+
+                        {item.forecast_message && (
+                          <p className="mt-1 max-w-xs text-xs text-amber-700">
+                            {item.forecast_message}
+                          </p>
+                        )}
+
+                        {item.reorder_message && (
+                          <p className="mt-1 max-w-xs text-xs text-slate-500">
+                            {item.reorder_message}
+                          </p>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Interpretation notice */}
+
+            <div className="mt-4 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs leading-5 text-amber-800">
+              <AlertTriangle size={17} className="mt-0.5 shrink-0" />
+              <p>
+                Forecasts are estimates based on recorded monthly consumption
+                and available inventory. Data quality identifies whether the
+                consumption history is measured, estimated, or mixed.
+                Insufficient-history records are not assigned stockout dates or
+                risk classifications. Reorder quantities are only calculated
+                when lead time and safety stock information are available.
+                Verify stock and supply conditions before making procurement
+                decisions.
+              </p>
+            </div>
+          </>
+        )}
+      </section>
     </div>
-    
   );
 }

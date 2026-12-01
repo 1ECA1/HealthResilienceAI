@@ -5,6 +5,7 @@ const endpoints = {
   resources: "/sustainability/resources/",
   waste: "/sustainability/waste/",
   inventory: "/sustainability/inventory/",
+  medicineConsumption: "/sustainability/medicine-consumption/",
 };
 
 function getEndpoint(type) {
@@ -107,4 +108,45 @@ export async function getMedicineStockoutForecast(filters = {}) {
   return apiGet(
     `/sustainability/predictions/medicine-stockouts/${query ? `?${query}` : ""}`
   );
+}
+
+export async function getMedicineConsumptionRecords(filters = {}) {
+  const params = new URLSearchParams();
+
+  if (filters.system_id) {
+    params.set("system_id", filters.system_id);
+  }
+
+  if (filters.year) {
+    params.set("year", filters.year);
+  }
+
+  if (filters.month) {
+    params.set("month", filters.month);
+  }
+
+  const query = params.toString();
+
+  const response = await apiGet(
+    `${endpoints.medicineConsumption}${query ? `?${query}` : ""}`
+  );
+
+  return normalizeRecords(response);
+}
+
+export async function saveMedicineConsumptionRecord(payload, recordId = null) {
+  const url = recordId
+    ? `${endpoints.medicineConsumption}${recordId}/`
+    : endpoints.medicineConsumption;
+
+  return apiRequest(url, {
+    method: recordId ? "PATCH" : "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function deleteMedicineConsumptionRecord(recordId) {
+  return apiRequest(`${endpoints.medicineConsumption}${recordId}/`, {
+    method: "DELETE",
+  });
 }
