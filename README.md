@@ -1,12 +1,10 @@
 # HealthResilience AI
+
 ### AI-Powered Healthcare Capacity, Performance and Resilience Analytics
 
 HealthResilience AI is a data-driven healthcare intelligence platform designed to help healthcare providers, policymakers, and decision-makers understand healthcare system capacity, evaluate performance, identify operational pressure, and assess resilience during and after major public health emergencies.
 
-The platform combines healthcare performance analytics, workforce indicators, interactive data visualizations, and machine learning to support evidence-based healthcare planning and resource allocation.
-
-Username: Alexone
-Password: Alexone@#$
+The platform combines healthcare performance analytics, workforce intelligence, interactive data visualizations, machine learning, resource monitoring, medical inventory management, and predictive analytics to support evidence-based healthcare planning and resource allocation.
 
 **Live Application:** https://health-resilience-ai-one.vercel.app/
 
@@ -24,9 +22,9 @@ Hospitals and regional healthcare systems experienced overstretched intensive ca
 
 Expanding healthcare capacity also increases demand for medical supplies, pharmaceuticals, electricity, water, and other essential resources. Poor resource management can contribute to unnecessary procurement, expired medicines, avoidable waste, and increased environmental impact.
 
-Healthcare decision-makers therefore need better ways to understand system performance, identify capacity constraints, evaluate recovery after major disruptions, and make more efficient use of available resources.
+Healthcare decision-makers therefore need better ways to understand system performance, identify capacity constraints, evaluate recovery after major disruptions, monitor essential resources, and make more efficient use of available supplies.
 
-HealthResilience AI addresses these challenges through healthcare data analytics, comparative performance assessment, and predictive modelling.
+HealthResilience AI addresses these challenges through healthcare data analytics, comparative performance assessment, predictive modelling, and healthcare resource intelligence.
 
 ## 2. Project Objectives
 
@@ -38,8 +36,10 @@ The main objectives are to:
 4. Assess recovery and post-pandemic performance.
 5. Examine relationships between healthcare spending, workforce availability, waiting times, and patient-care performance.
 6. Apply machine learning to predict future ICU occupancy.
-7. Provide interactive visualizations that support healthcare planning and decision-making.
-8. Support more efficient healthcare resource allocation and resilient healthcare delivery.
+7. Monitor healthcare resource consumption and waste.
+8. Support medical inventory management and medicine stockout risk assessment.
+9. Provide interactive visualizations that support healthcare planning and decision-making.
+10. Support more efficient healthcare resource allocation and resilient healthcare delivery.
 
 ## 3. Key Application Features
 
@@ -122,7 +122,7 @@ These indicators help users examine workforce availability and potential staffin
 
 ### 3.5 Pandemic Recovery Analytics
 
-The existing recovery analytics module compares average healthcare performance across the pandemic phases.
+The recovery analytics module compares average healthcare performance across the pandemic phases.
 
 The application uses four phases defined in the supplied dataset:
 
@@ -133,15 +133,17 @@ The application uses four phases defined in the supplied dataset:
 | Recovery | 2021 Q4–2022 Q4 | 5 |
 | Post-Pandemic | 2023 Q1–2024 Q4 | 8 |
 
-The existing analytics endpoint provides phase-level averages for ICU occupancy, emergency department performance, elective waiting times, and length of stay.
+The analytics endpoint provides phase-level averages for ICU occupancy, emergency department performance, elective waiting times, and length of stay.
 
-**Planned enhancement:** A system-level Pandemic Shock and Recovery Analysis will compare each healthcare system against its own pre-pandemic baseline, measure pandemic-period changes, and assess post-pandemic performance.
+The system also includes a system-level Pandemic Shock and Recovery Analysis that supports examination of individual healthcare systems against their pre-pandemic performance.
+
+This analysis provides indicators and comparisons that help users understand changes in healthcare performance across different pandemic phases.
 
 ### 3.6 Healthcare System Comparison
 
 The comparison module supports comparative analysis of healthcare systems.
 
-Users can compare up to five selected systems, examining:
+Users can compare selected systems, examining:
 
 - ICU occupancy.
 - Emergency department performance.
@@ -155,37 +157,157 @@ Users can compare up to five selected systems, examining:
 
 The module supports identification of differences in healthcare capacity and workforce conditions.
 
-### 3.7 Recovery and Resource Efficiency Enhancements
+### 3.7 Policy Simulation Centre
 
-Further analytical enhancements are planned to strengthen the platform's contribution to the hackathon challenge.
+The Policy Simulation Centre provides an interactive environment for exploring healthcare planning scenarios.
 
-These include:
+Users can select a healthcare system and adjust policy-related parameters to examine possible changes in healthcare performance and resource requirements.
 
-- Pandemic shock and recovery classification.
-- Healthcare spending versus performance analysis.
-- Capacity strain identification.
-- Relationships between workforce pressure and healthcare outcomes.
-- Comparative resource-efficiency analysis.
-- Scenario-based healthcare resource allocation.
+The module is designed to support scenario-based planning and demonstrate how changes in healthcare conditions may influence system performance.
 
-### 3.8 Medical Supply and Environmental Sustainability
+Simulation outputs should be interpreted as scenario estimates rather than guaranteed real-world outcomes.
 
-The hackathon challenge also highlights medical supply availability, unnecessary procurement, resource wastage, and environmental impact.
+### 3.8 AI Insights and Recommendations
 
-The current dataset does not contain direct measurements of inventory, expired medicines, procurement, electricity, water, clinical waste, or carbon emissions.
+The AI Insights Centre presents analytical findings derived from healthcare performance indicators.
 
-These areas are therefore identified as future extensions rather than existing measured capabilities.
+It helps identify potential areas of concern, including:
 
-Potential extensions include:
+- Long elective waiting times.
+- Poor emergency department performance.
+- High average length of stay.
+- Healthcare capacity pressure.
+- Workforce-related challenges.
 
-- Medical inventory monitoring.
-- Expiry and stockout risk analysis.
-- Procurement planning.
-- Resource allocation simulations.
-- Electricity and water consumption monitoring.
-- Clinical waste and environmental impact analysis.
+The module presents identified issues alongside recommendations to support healthcare planning and decision-making.
 
-Any simulation will be clearly distinguished from measured healthcare data.
+### 3.9 Reports Centre
+
+The Reports Centre provides access to healthcare analytical reports.
+
+Available report categories include:
+
+- Executive reports.
+- Capacity reports.
+- Workforce reports.
+- AI insights reports.
+- Pandemic recovery reports.
+
+These reports help users review and communicate healthcare performance findings.
+
+### 3.10 Sustainability and Waste Intelligence
+
+The Sustainability and Waste Intelligence module extends HealthResilience AI beyond conventional healthcare performance analytics by introducing healthcare resource monitoring, waste management, medical inventory management, and medicine stockout prediction.
+
+The module supports monitoring of essential healthcare resources and provides information that can help healthcare managers identify resource pressure and improve operational efficiency.
+
+**Resource Usage Monitoring**
+
+The resource monitoring functionality supports recording and analysing healthcare resource consumption, including:
+
+- Electricity consumption.
+- Water consumption.
+- Fuel consumption.
+- Other healthcare resource usage indicators.
+
+Users can review resource records and consumption trends.
+
+**Waste Management**
+
+The waste management functionality supports recording and monitoring healthcare waste information.
+
+It provides a way to organize waste-related records and examine waste generation across healthcare systems.
+
+**Medical Inventory Management**
+
+The medical inventory functionality supports recording and managing medicine stock information.
+
+Inventory records include information such as:
+
+- Healthcare system.
+- Medicine name.
+- Product code.
+- Reporting year and quarter.
+- Opening stock.
+- Quantity received.
+- Quantity issued.
+- Closing stock.
+- Reorder level.
+- Expired quantity.
+- Data quality and supporting notes.
+
+The inventory module helps users monitor available stock and identify medicines that may require replenishment.
+
+**Monthly Medicine Consumption Management**
+
+HealthResilience AI includes a separate monthly medicine consumption management feature.
+
+Users can record monthly medicine usage and stock information for individual healthcare systems.
+
+Monthly consumption records include:
+
+- Healthcare system.
+- Medicine name.
+- Product code.
+- Unit of measurement.
+- Reporting year and month.
+- Quantity used.
+- Stock on hand.
+- On-order quantity.
+- Lead time in days.
+- Safety stock quantity.
+- Stockout days.
+- Data quality.
+- Source reference and notes.
+
+The system supports creating, viewing, updating, and deleting monthly consumption records.
+
+Separating monthly consumption records from quarterly inventory records allows the platform to capture more detailed medicine usage information.
+
+**AI-Powered Medicine Stockout Forecasting**
+
+The medicine stockout forecasting functionality uses historical monthly medicine consumption and available inventory information to estimate future stock requirements and potential stockout risks.
+
+The forecasting engine provides:
+
+- Medicine and healthcare system identification.
+- Forecast reporting month.
+- Available stock.
+- On-order quantity.
+- Average monthly consumption.
+- Estimated forecast consumption.
+- Estimated days until stockout.
+- Lead time.
+- Safety stock quantity.
+- Recommended reorder quantity.
+- Risk classification.
+- Forecast availability status.
+
+The forecasting engine uses monthly consumption information when available and can fall back to quarterly inventory stock information.
+
+At least three distinct months of consumption history are required for a forecast to become available.
+
+Medicines with insufficient historical consumption data are identified separately instead of being presented as reliable forecasts.
+
+The module supports better visibility into medicine availability, replenishment needs, and potential stockout risks.
+
+**Data Quality and Interpretation**
+
+Resource and medicine records may be measured, estimated, or otherwise classified according to their data quality.
+
+Predictions and recommendations should be interpreted according to the quality and completeness of the available records.
+
+### 3.11 User Management
+
+The application includes user management functionality for managing platform accounts and access roles.
+
+The system supports administrative management of users and role-based access to healthcare information.
+
+### 3.12 Data Update Centre
+
+The Data Update Centre provides an interface for submitting healthcare data updates.
+
+It supports the platform's data-management workflow and helps organize the submission of additional information for healthcare analysis.
 
 ## 4. Dataset Description
 
@@ -201,7 +323,7 @@ The dataset contains five main CSV files:
 | fact_health_performance.csv | Healthcare capacity, clinical performance, mortality, and spending indicators |
 | workforce.csv | Healthcare workforce availability, vacancy, burnout, and recruitment indicators |
 
-### Dataset coverage
+### Dataset Coverage
 
 | Dataset component | Records |
 |---|---:|
@@ -212,9 +334,10 @@ The dataset contains five main CSV files:
 | Workforce records | 1,484 |
 | **Total records** | **7,692** |
 
-### Important dataset indicators
+### Important Dataset Indicators
 
 **Healthcare performance:**
+
 - Beds per 1,000 population.
 - ICU occupancy percentage.
 - Emergency department four-hour performance.
@@ -226,6 +349,7 @@ The dataset contains five main CSV files:
 - Healthcare spending per capita.
 
 **Workforce:**
+
 - Doctors per 1,000 population.
 - Nurses per 1,000 population.
 - Vacancy rate.
@@ -233,6 +357,7 @@ The dataset contains five main CSV files:
 - International recruitment percentage.
 
 **Country and healthcare system information:**
+
 - Country name and ISO code.
 - WHO region.
 - Income group.
@@ -241,15 +366,26 @@ The dataset contains five main CSV files:
 - Healthcare system area type.
 - Hospital count.
 
-### Data limitations
+### Additional Sustainability Records
 
-The supplied datasets are synthetic and should not be interpreted as verified real-world hospital or patient records.
+The application also supports operational records for resource usage, waste management, quarterly medicine inventory, and monthly medicine consumption.
 
-Analysis and predictions are based on the available dataset fields. Results should be interpreted as analytical demonstrations rather than clinical recommendations or verified national healthcare statistics.
+These records are managed separately from the original hackathon CSV datasets.
+
+They allow the application to demonstrate additional healthcare resource-management and medicine forecasting capabilities.
+
+### Data Limitations
+
+The supplied hackathon datasets are synthetic and should not be interpreted as verified real-world hospital or patient records.
+
+Analysis and predictions are based on the available dataset fields and separately submitted operational records.
+
+Results should be interpreted as analytical demonstrations rather than clinical recommendations or verified national healthcare statistics.
 
 ## 5. Technology Stack
 
 ### Frontend
+
 - React
 - Vite
 - JavaScript
@@ -259,15 +395,18 @@ Analysis and predictions are based on the available dataset fields. Results shou
 - Axios
 
 ### Backend
+
 - Python
 - Django
 - Django REST Framework
 - Gunicorn
 
 ### Database
+
 - PostgreSQL
 
 ### Artificial Intelligence and Machine Learning
+
 - Python
 - Scikit-learn
 - Random Forest Regression
@@ -275,6 +414,7 @@ Analysis and predictions are based on the available dataset fields. Results shou
 - NumPy
 
 ### Deployment and Version Control
+
 - Git
 - GitHub
 - Vercel
@@ -289,45 +429,63 @@ The application uses a frontend-backend architecture.
                    |
                    v
           REACT FRONTEND
-             (Vercel)
+              (Vercel)
                    |
                    | REST API / Axios
                    |
                    v
           DJANGO REST API
-              (Render)
+               (Render)
                    |
-          +--------+--------+
-          |        |        |
-          v        v        v
-       Analytics  Accounts  Predictions
-          |        |        |
-          +--------+--------+
+       +-----------+-----------+
+       |           |           |
+       v           v           v
+    Analytics   Accounts   Predictions
+       |           |           |
+       +-----------+-----------+
+                   |
+       +-----------+-----------+
+       |           |           |
+       v           v           v
+   Sustainability  Reports   Data Management
+       |           |           |
+       +-----------+-----------+
                    |
                    v
              POSTGRESQL
               DATABASE
                    |
-                   v
-          HEALTHCARE DATASETS
+          +--------+--------+
+          |                 |
+          v                 v
+   HEALTHCARE DATASETS   OPERATIONAL
+                        SUSTAINABILITY
+                           RECORDS
+          |                 |
+          +--------+--------+
                    |
                    v
-          MACHINE LEARNING
-          RANDOM FOREST MODEL
+           MACHINE LEARNING
+           RANDOM FOREST MODEL
+                   |
+                   v
+          PREDICTIVE ANALYTICS
 ```
 
-### Application workflow
+### Application Workflow
 
 1. Healthcare data is imported into the PostgreSQL database.
 2. Django retrieves and processes the relevant healthcare records.
 3. Analytics endpoints calculate performance and workforce indicators.
 4. The machine learning model generates ICU occupancy predictions.
-5. The React frontend retrieves information through REST API requests.
-6. Users interact with dashboards, charts, comparisons, and prediction tools.
+5. Operational sustainability and medicine records are submitted and stored.
+6. Medicine consumption history and inventory information support stockout forecasting.
+7. The React frontend retrieves information through REST API requests.
+8. Users interact with dashboards, charts, comparisons, simulations, reports, and prediction tools.
 
 ## 7. Backend API Structure
 
-The backend exposes REST API endpoints for authentication, dashboard data, healthcare systems, analytics, predictions, and reports.
+The backend exposes REST API endpoints for authentication, dashboard data, healthcare systems, analytics, predictions, sustainability, and reports.
 
 | Endpoint | Purpose |
 |---|---|
@@ -342,6 +500,23 @@ The backend exposes REST API endpoints for authentication, dashboard data, healt
 | `/api/predictions/icu/129/` | Example ICU occupancy prediction |
 | `/api/reports/` | Reporting functionality |
 | `/api/data-imports/` | Data import functionality |
+| `/api/sustainability/` | Sustainability and resource-management functionality |
+| `/api/sustainability/medicine-consumption/` | Monthly medicine consumption records |
+| `/api/sustainability/medicine-stockouts/` | Medicine stockout forecasting |
+
+The medicine stockout forecasting endpoint supports optional filters for healthcare system and forecast month.
+
+Example:
+
+```http
+GET /api/sustainability/medicine-stockouts/?month=2026-12
+```
+
+Filter by healthcare system:
+
+```http
+GET /api/sustainability/medicine-stockouts/?system_id=129&month=2026-12
+```
 
 Authenticated endpoints require the appropriate access permissions.
 
@@ -372,7 +547,7 @@ Install the following:
 - PostgreSQL.
 - Git.
 
-### Clone the repository
+### Clone the Repository
 
 ```bash
 git clone https://github.com/1ECA1/HealthResilienceAI.git
@@ -380,7 +555,7 @@ git clone https://github.com/1ECA1/HealthResilienceAI.git
 cd HealthResilienceAI
 ```
 
-### Backend setup
+### Backend Setup
 
 Navigate to the backend directory:
 
@@ -432,7 +607,7 @@ Backend development address:
 http://127.0.0.1:8000/
 ```
 
-### Frontend setup
+### Frontend Setup
 
 Open another terminal and navigate to the frontend:
 
@@ -473,11 +648,11 @@ The application is deployed using Vercel and Render.
 
 ### Production URLs
 
-Frontend:
+**Frontend:**
 
 https://health-resilience-ai-one.vercel.app/
 
-Backend:
+**Backend:**
 
 https://healthresilienceai.onrender.com
 
@@ -495,24 +670,29 @@ HealthResilience AI aims to support:
 - Better visibility into workforce pressures.
 - Comparative assessment of healthcare system performance.
 - More informed healthcare spending and resource allocation decisions.
+- Improved visibility into healthcare resource consumption.
+- Better monitoring of medical inventory and medicine availability.
+- Early identification of potential medicine stockout risks.
+- More efficient healthcare supply planning.
 - Improved planning for future public health emergencies.
 
-By combining analytics and machine learning, the platform demonstrates how healthcare data can be transformed into actionable information for decision-makers.
+By combining analytics, machine learning, and operational resource intelligence, the platform demonstrates how healthcare data can be transformed into actionable information for decision-makers.
 
 ## 12. Future Development
 
-Planned improvements include:
+Potential improvements include:
 
-1. Complete system-level pandemic shock and recovery analysis.
-2. Advanced healthcare spending and efficiency analytics.
-3. Automated healthcare capacity risk scoring.
-4. More detailed workforce-performance relationship analysis.
-5. Resource allocation and capacity planning simulations.
-6. Medical inventory and procurement monitoring.
-7. Environmental sustainability and healthcare waste analytics.
-8. Additional predictive models for healthcare capacity and performance.
-9. More advanced reporting and export functionality.
+1. Advanced healthcare spending and efficiency analytics.
+2. Automated healthcare capacity risk scoring.
+3. More detailed workforce-performance relationship analysis.
+4. Advanced resource allocation and capacity planning simulations.
+5. More sophisticated medicine demand forecasting.
+6. Improved procurement and replenishment recommendations.
+7. Electricity and water efficiency analytics.
+8. Clinical waste and environmental impact analysis.
+9. Additional predictive models for healthcare capacity and performance.
 10. Expanded interactive comparisons across countries and healthcare regions.
+11. Advanced reporting and export functionality.
 
 ## 13. Project Team Contributions
 
@@ -526,6 +706,9 @@ The development work includes:
 - Machine learning model development and evaluation.
 - Healthcare performance analytics.
 - Data visualization and decision-support features.
+- Sustainability and medical inventory functionality.
+- Predictive medicine stockout analysis.
+- Healthcare insights and recommendations.
 
 Team contributions should be updated to reflect the actual responsibilities of each member.
 
@@ -533,7 +716,9 @@ Team contributions should be updated to reflect the actual responsibilities of e
 
 HealthResilience AI is an analytical and predictive decision-support prototype developed for a healthcare resilience hackathon.
 
-The supplied datasets are synthetic. Predictions and analytical findings are intended for demonstration, research, and educational purposes. They should not be used as a substitute for verified healthcare statistics, clinical judgement, or operational decisions without appropriate validation.
+The supplied hackathon datasets are synthetic. Additional operational records may be entered into the platform for demonstration and analysis.
+
+Predictions and analytical findings are intended for demonstration, research, and educational purposes. They should not be used as a substitute for verified healthcare statistics, clinical judgement, or operational decisions without appropriate validation.
 
 ---
 
